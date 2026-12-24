@@ -29,3 +29,9 @@ The Pages workflow publishes only public/ on pushes to main. It needs Pages enab
 This working copy uses a post-commit hook to push each new branch commit to the matching branch on origin. To opt into the same behavior in a new clone, run `git config --local core.hooksPath .githooks`. If a push fails, the local commit remains available for a normal git push.
 
 Run `node pages-smoke.mjs` for a browser test at the project URL with local files substituted, or `LIVE_PAGES=1 node pages-smoke.mjs` to test the deployed site.
+
+## Local network
+
+Run `npm start` and open Settings at http://127.0.0.1:4173/ on the host. Under Local network, copy the pairing link to a trusted device, or open the displayed LAN address there and enter the six-digit code. Each code works once for up to ten minutes. Reopen Settings to pair another device. Each browser stores its own history. Paired devices can spend the host's API credits. Restarting the server invalidates all sessions.
+
+Use only on trusted networks. LAN traffic uses plain HTTP. The server binds to loopback and one private IPv4 address on a local network interface. Access is limited to its subnet. If the network address changes, restart the app and check Settings again. Use `LAN_INTERFACE=en1 npm start` to select an interface or `LAN=0 npm start` for loopback only. Run `node lan-smoke.mjs` to test pairing on the default port. This test consumes the active pairing code.

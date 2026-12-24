@@ -1,5 +1,5 @@
 import {staticRound,staticBoard} from './static.js'
-const hosted=!['127.0.0.1','localhost'].includes(location.hostname)||location.pathname!=='/'
+const hosted=location.hostname.endsWith('.github.io')||!['/','/index.html'].includes(location.pathname)
 const storeKey=name=>hosted?'context-generator.'+name:name
 import {tasks,starterBoard} from './tasks.js'
 import {imageRequest,windows} from './board-images.js'
@@ -206,6 +206,17 @@ $('#settings').onclick=()=>{
  open('Settings')
  const f=el('form')
  body.append(f)
+ if(!hosted&&['localhost','127.0.0.1'].includes(location.hostname)){
+   const panel=el('div')
+   f.append(panel)
+   post('invite',{}).then(({code,url})=>{
+     if(!code)return
+     const link=el('a',url)
+     link.href=url+'#pair='+code
+     panel.append(el('h2','Local network'),link,el('p','Pairing code '+code),
+       el('small','Enter this code on one device or share the link with it. Valid for 10 minutes. Use only on trusted Wi-Fi. Paired devices can use API credits.'))
+   }).catch(()=>{})
+ }
  const fields={}
  function field(key,title,options){
    const l=el('label',title)

@@ -1,3 +1,4 @@
+import {lanAccess} from './lan.mjs'
 import {dashboard} from './dashboard.mjs'
 import {createServer} from 'node:http'
 import {readFile, readdir} from 'node:fs/promises'
@@ -36,11 +37,18 @@ async function image({model,size,ratio,prompt}){
    return {error:'Image failed. Check the image skill, model and connection.'}
  } finally {active--}
 }
-createServer(async(req,res)=>{
+const lan=lanAccess(port)
+async function handle(req,res){
  const json=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
  try {
    const host=req.headers.host
-   if(!['localhost:'+port,'127.0.0.1:'+port].includes(host))return json({},403)
+   if(req.socket.localAddress==='127.0.0.1'){
+     if(!['localhost:'+port,'127.0.0.1:'+port].includes(host))return json({},403)
+     if(req.url==='/invite'&&req.method==='POST'&&req.headers.origin==='http://'+host){
+       res.setHeader('Cache-Control','no-store')
+       return json(lan?.invite()||{})
+     }
+   }else if(!lan.authorize(req,res))return
    if(req.method==='POST'){
      if(req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json')return json({},403)
      let body=''
@@ -63,4 +71,8 @@ createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':mime[file.split('.').pop()]})
    res.end(data)
  }catch{json({error:'Request failed'},400)}
-}).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port))
+}
+createServer(handle).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port))
+if(lan)createServer(handle)
+ .on('error',e=>console.error('LAN unavailable:',e.message))
+ .listen(port,lan.address,()=>console.log('Local network:',lan.url,'– open Settings on localhost to pair a device.'))
