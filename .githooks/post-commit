@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+branch=$(git symbolic-ref -q --short HEAD) || {
+  echo 'Detached HEAD. No branch to push.' >&2
+  exit 1
+}
+git push --set-upstream origin "HEAD:refs/heads/$branch" || {
+  echo 'Commit saved locally. Push failed. Resolve the Git error and retry git push.' >&2
+  exit 1
+}

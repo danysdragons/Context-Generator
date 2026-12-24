@@ -1,0 +1,31 @@
+# Context Generator
+
+Run `npm start` from this directory and open http://127.0.0.1:4173. The server listens on loopback. Set PORT to change the port. Keep the same address to retain browser history.
+
+Requires Node 22.13+ (tested on 26), Python 3, the installed multi-model-imagegen skill under ~/.codex/skills and the sibling ../random-words project. This app uses its installed Rolldown, TypeScript generator, safety metadata and SQLite database. If those are missing, run npm ci and npm run preprocess in random-words first.
+
+The starter round is included. Generate round submits one paid request per image. Google uses ~/.gemini_images_key or GEMINI_API_KEY. OpenAI uses ~/.openai_key or OPENAI_API_KEY. Keys stay on the server. Flash Lite is limited to 1K JPEG. Choose another model for other sizes. Click an image at its original aspect ratio for the model, prompt, settings and download. Retry repeats a failed request with the original model.
+
+Seed words come from the core and familiar noun pool. The displayed list also includes verbs and adjectives and excludes the image seeds. Local refresh buttons use the settings of that round. Play sounds individual random sine tones separated by silence.
+
+The latest 100 rounds and preferences live in browser local storage. Generated images remain under output/multi-model-imagegen until removed manually. Deleting files breaks their history links.
+
+Run npm test for generator checks. With the server running on the default port, node smoke.mjs tests the UI using the sibling project's Playwright and a stub image response. LIVE=1 node smoke.mjs makes one paid Google image request.
+
+Each round also has a single open curve, a path for moving attention while keeping still, and a fixed 60–132 BPM metronome in 3/4 or 4/4. The sound is chosen per round from four variations on wood and mechanical clicks. Beat one is louder and higher, with a secondary accent on beat three in 4/4. Switching rounds stops playback. Older rounds gain the new content on first load.
+
+Line art uses one open stroke of 3–6 curved segments. Start at the orange dot. Click to enlarge.
+
+## Mental dashboard
+
+Open /#dashboard for an independent three-window visualization generator. The built-in focus exercise works without an API call. Choose focus, planning, decision-making or recall and optionally enter a goal to generate a personalized aid. Opening a tab or browsing history is free. Generate dashboard makes one text request using the model selected in Settings, either gpt-6-luna (default) or gemini-4-hydrogen. The server uses the same provider credential locations as image generation. The task brief and optional goal go to the chosen text model. Answers entered under the windows and the outcome stay in browser storage. Earlier dashboards remain in History. The latest 100 dashboards are stored separately from rounds in the browser. Dashboard requests are stubbed in the browser test.
+
+Dashboard images are optional. Generate 3 window images sends one image request per description using the selected model and format. New dashboards use a simple instructional style in place of the Round style. The image provider receives generated descriptions which may reflect your goal. Generate wide image sends one request for a continuous panorama, using 16:9 at the selected Google resolution or 1792×1008 for OpenAI. Both actions use the dashboard text independently. Neither triggers text generation. Click an image for the prompt, settings and download link. Retry a failed image individually using the current settings. Successful replacements update the dashboard history entry while older files remain on disk.
+
+## GitHub Pages and pushes
+
+The Pages workflow publishes only public/ on pushes to main. It needs Pages enabled with GitHub Actions as the build source. The browser edition shuffles the sample pictures, uses a vocabulary drawn from random-words and provides four built-in dashboard exercises. It keeps answers in browser storage. GitHub Pages cannot run the local Node server or Python image skill. Keep all provider credentials outside the repository.
+
+This working copy uses a post-commit hook to push each new branch commit to the matching branch on origin. To opt into the same behavior in a new clone, run `git config --local core.hooksPath .githooks`. If a push fails, the local commit remains available for a normal git push.
+
+Run `node pages-smoke.mjs` for a browser test at the project URL with local files substituted, or `LIVE_PAGES=1 node pages-smoke.mjs` to test the deployed site.

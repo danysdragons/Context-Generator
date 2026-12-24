@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Generator</title>
+<link rel="stylesheet" href="./style.css">
+<header><div class="wrap bar"><div class="brand"><svg id="logo" viewBox="-24 -24 48 48"></svg>Context Generator</div>
+<nav><button id="history" data-icon="history">History</button><button id="settings" data-icon="sliders">Settings</button></nav></div></header>
+<nav class="wrap tabs" aria-label="Generators"><a href="#rounds">Rounds</a><a href="#dashboard">Mental dashboard</a></nav>
+<main class="wrap" id="rounds">
+<div class="bar heading"><div class="row"><h1 id="title"></h1><button id="prev" aria-label="Previous round" data-icon="left"></button><button id="next" aria-label="Next round" data-icon="right"></button></div>
+<button class="primary" id="generate" data-icon="shuffle">Generate round</button></div>
+<div id="pictures"></div>
+<section>
+<article id="words"><h2 data-icon="words">Words</h2><div id="chips"></div></article>
+<article id="symbol"><h2 data-icon="pen">Line art</h2><button id="art" aria-label="Enlarge line art"></button></article>
+<article id="gesture"><h2 data-icon="hand">Gesture</h2><p></p></article>
+<article id="notes"><h2 data-icon="music">Notes</h2><div class="sound"><button id="play" aria-label="Play tones"></button><svg id="wave" viewBox="0 0 240 44" preserveAspectRatio="none"></svg></div><div id="pitches"></div></article>
+<article id="odor"><h2 data-icon="wind">Odor</h2><p></p></article>
+<article id="tempo"><h2 data-icon="tempo">Metronome</h2><div class="sound"><button id="tick"></button><p id="speed"></p></div><div id="beats"></div></article>
+<article id="attention"><h2 data-icon="attention">Attention path</h2><p></p></article>
+</section>
+<div id="status" role="status"></div>
+</main>
+<main class="wrap" id="dashboard" hidden>
+<div class="bar heading"><h1>Mental dashboard</h1></div>
+<div class="taskForm">
+<label>What do you need help with?<select id="task"></select></label>
+<label>Specific goal (optional)<input id="goal" maxlength="500" placeholder="e.g. Finish my draft without checking messages"></label>
+<button class="primary" id="newBoard" data-icon="shuffle">Generate dashboard</button>
+</div>
+<small id="taskHint"></small>
+<div role="status" id="boardStatus"></div>
+<div class="intro"><h2 id="source"></h2><h3 id="boardTitle"></h3><p id="concept"></p></div>
+<div id="wideView"></div>
+<section id="windows">
+<article><h2><span>↖</span>To your left</h2><h4 id="leftRole"></h4><div id="leftView"></div><p id="left"></p><label class="answer"><span id="leftQuestion"></span><textarea id="leftNote" rows="2" maxlength="800"></textarea></label></article>
+<article><h2><span>↑</span>In front of you</h2><h4 id="frontRole"></h4><div id="frontView"></div><p id="front"></p><label class="answer"><span id="frontQuestion"></span><textarea id="frontNote" rows="2" maxlength="800"></textarea></label></article>
+<article><h2><span>↗</span>To your right</h2><h4 id="rightRole"></h4><div id="rightView"></div><p id="right"></p><label class="answer"><span id="rightQuestion"></span><textarea id="rightNote" rows="2" maxlength="800"></textarea></label></article>
+<article class="linking"><h2 data-icon="attention" id="routineLabel">How to use it</h2><p id="connection"></p></article>
+<article><h2 data-icon="pen" id="cueLabel">Return cue</h2><p id="anchor"></p></article>
+</section>
+<article id="result">
+<label class="answer"><span id="outcome"></span><textarea id="outcomeNote" rows="2" maxlength="800"></textarea></label>
+<small role="status" id="saveHint"></small>
+</article>
+<div class="boardActions">
+<button id="makeWindows">Generate 3 window images</button>
+<button id="makeWide">Generate wide image</button>
+</div>
+<small id="boardImageSettings"></small>
+</main>
+<dialog id="modal"><div class="bar"><h3></h3><button id="close" aria-label="Close" data-icon="close"></button></div><div id="body"></div></dialog>
+<script type="module" src="./app.js"></script>
+</html>
