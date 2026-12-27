@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "context-generator-api",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "APP_ORIGIN": "https://danysdragons.github.io" },
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "417301", "simple": { "limit": 24, "period": 60 } }
+  ]
+}

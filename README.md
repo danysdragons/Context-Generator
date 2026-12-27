@@ -24,7 +24,7 @@ Dashboard images are optional. Generate 3 window images sends one image request 
 
 ## GitHub Pages and pushes
 
-The Pages workflow publishes only public/ on pushes to main. It needs Pages enabled with GitHub Actions as the build source. The browser edition shuffles the sample pictures, uses a vocabulary drawn from random-words and provides four built-in dashboard exercises. It keeps answers in browser storage. GitHub Pages cannot run the local Node server or Python image skill. Keep all provider credentials outside the repository.
+The Pages workflow publishes only public/ on pushes to main. It needs Pages enabled with GitHub Actions as the build source. The browser edition shuffles the sample pictures, uses a vocabulary drawn from random-words and provides four built-in dashboard exercises. It keeps answers in browser storage. Paid generation can be enabled with the optional Worker described below. GitHub Pages cannot run the local Node server or Python image skill. Keep all provider credentials outside the repository.
 
 This working copy uses a post-commit hook to push each new branch commit to the matching branch on origin. To opt into the same behavior in a new clone, run `git config --local core.hooksPath .githooks`. If a push fails, the local commit remains available for a normal git push.
 
@@ -35,3 +35,16 @@ Run `node pages-smoke.mjs` for a browser test at the project URL with local file
 Run `npm start` and open Settings at http://127.0.0.1:4173/ on the host. Under Local network, copy the pairing link to a trusted device, or open the displayed LAN address there and enter the six-digit code. Each code works once for up to ten minutes. Reopen Settings to pair another device. Each browser stores its own history. Paired devices can spend the host's API credits. Restarting the server invalidates all sessions.
 
 Use only on trusted networks. LAN traffic uses plain HTTP. The server binds to loopback and one private IPv4 address on a local network interface. Access is limited to its subnet. If the network address changes, restart the app and check Settings again. Use `LAN_INTERFACE=en1 npm start` to select an interface or `LAN=0 npm start` for loopback only. Run `node lan-smoke.mjs` to test pairing on the default port. This test consumes the active pairing code.
+
+## Private generation through Cloudflare Workers
+
+The Pages edition works without a Worker. To use paid generation from Pages, the owner can deploy the API separately. The Worker handles AI requests only. Word draws use the browser vocabulary. No provider credentials are used by GitHub Actions.
+
+1. Use Node 22.13+ and run `npm ci`, then `npx wrangler login` in your own Cloudflare account. Check the account with `npx wrangler whoami`. Review the Worker name and allowed Pages origin in wrangler.jsonc before deploying.
+2. Run `npm run worker:check` for a dry run with dummy values. Run `npm run worker:deploy` to deploy and set the OpenAI and Google Worker secrets from the same key files or environment variables as the local app. The script creates a private app code at ~/.context-generator-access and reuses it on future deployments. A workers.dev subdomain must be enabled in the account.
+3. On Pages, open Settings → Private Worker, enter the deployed HTTPS URL and paste the app code. On macOS, copy the code with `pbcopy < ~/.context-generator-access`. Only enter it on the trusted app with your own Worker address. Never paste a provider key into the site.
+4. Connect, then use the normal image and dashboard settings. Reload or disconnect to clear the in-memory code. The browser remembers the URL. Generated JPEGs live in the browser Cache API, separate from history. Clearing site data, browser eviction or switching devices can remove access. Download images you want to keep.
+
+The code grants use of both providers at the owner's expense. Keep it private. To revoke it, move the local code file to a secure location and redeploy with a newly generated code. The Worker limits generation requests to 24 per minute per Cloudflare location. Set provider-side spending controls as well. Anyone controlling scripts on the Pages origin can potentially access an active session. This is a personal gateway, not a multi-user authentication system.
+
+Run `node --test worker/api.test.mjs` without live credentials. The Pages smoke test intercepts the example Worker domain to test the connected mode without charges.

@@ -6,3 +6,6 @@ node_modules/
 *.key
 .gemini_images_key
 .openai_key
+
+.wrangler/
+.dev.vars*

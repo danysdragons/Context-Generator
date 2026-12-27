@@ -30,5 +30,31 @@ try{
  assert.equal(await page.innerText('#concept'),'Remember three items')
  assert.equal(await page.isVisible('#makeWide'),false)
  assert.deepEqual(errors,[])
+ const worker='https://context-generator-api.example.workers.dev'
+ const code='a'.repeat(64)
+ const calls=[]
+ await page.route(worker+'/**',async route=>{
+   const r=route.request()
+   assert.equal(r.headers().authorization,'Bearer '+code)
+   calls.push(r.url())
+   const headers={'Access-Control-Allow-Origin':new URL(base).origin}
+   if(r.url().endsWith('/image'))return route.fulfill({headers,path:'public/sample/candle.jpeg',contentType:'image/jpeg'})
+   return route.fulfill({headers,json:{google:true,openai:true}})
+ })
+ await page.click('#settings')
+ await page.fill('input[type=url]',worker)
+ await page.fill('input[type=password]',code)
+ await page.click('button:text-is("Connect")')
+ await page.waitForSelector('[name=model]')
+ await page.fill('[name=images]','1')
+ await page.click('button:text-is("Save settings")')
+ await page.click('a[href="#rounds"]')
+ await page.click('#generate')
+ await page.waitForSelector('#pictures img[src^="blob:"]')
+ assert.deepEqual(calls,[worker+'/session',worker+'/image'])
+ assert.equal(await page.evaluate(token=>JSON.stringify(localStorage).includes(token),code),false)
+ await page.reload()
+ await page.waitForSelector('#pictures img[src^="blob:"]')
+ assert.deepEqual(errors.filter(e=>e!=='POST'),[])
  console.log('Pages smoke test passed')
 } finally {await browser.close()}

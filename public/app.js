@@ -1,5 +1,7 @@
+import {cloudPost,connect,disconnect,loadPicture} from './cloud.js'
 import {staticRound,staticBoard} from './static.js'
 const hosted=location.hostname.endsWith('.github.io')||!['/','/index.html'].includes(location.pathname)
+let offline=hosted
 const storeKey=name=>hosted?'context-generator.'+name:name
 import {tasks,starterBoard} from './tasks.js'
 import {imageRequest,windows} from './board-images.js'
@@ -61,7 +63,8 @@ for(const b of document.querySelectorAll('[data-icon]')){
  if(b.textContent)b.setAttribute('aria-label',b.textContent)
 }
 async function post(path,data){
- if(hosted){
+ if(hosted&&!offline)return cloudPost(path,data)
+ if(offline){
    if(path==='draw')return staticRound(data,starter.pictures)
    if(path==='dashboard')return staticBoard(data)
    throw Error('Local server required')
@@ -116,7 +119,7 @@ function renderPictures(){
 function pictureButton(p,title,alt,s){
    const b=el('button','','picture')
    const img=new Image()
-   img.src=p.url
+   loadPicture(img,p.url)
    img.alt=alt
    b.append(img)
    b.insertAdjacentHTML('beforeend','<span class="expand">'+icon('expand')+'</span>')
@@ -125,7 +128,7 @@ function pictureButton(p,title,alt,s){
      body.append(img.cloneNode(),el('small',p.prompt))
      body.append(el('small',[s.model,s.size,s.model.startsWith('gemini')?s.ratio:'','JPEG'].filter(Boolean).join(' · ')))
      const link=el('a','Download image')
-     link.href=p.url
+     link.href=img.src
      link.download=p.url.split('/').pop()
      body.append(link)
    }
@@ -149,7 +152,11 @@ $('#history').onclick=()=>{
  open('History')
  rounds.forEach((r,i)=>{
    const b=el('button',label(r),'record')
-   if(r.pictures[0].url)b.append(Object.assign(new Image(),{src:r.pictures[0].url}))
+   if(r.pictures[0].url){
+     const thumb=new Image()
+     loadPicture(thumb,r.pictures[0].url)
+     b.append(thumb)
+   }
    else b.append(el('small',r.words.slice(0,3).join(', ')))
    b.onclick=()=>{go(i);dialog.close()}
    body.prepend(b)
@@ -184,7 +191,7 @@ $('#generate').onclick=()=>work(async()=>{
  if(rounds.length>100)rounds.shift()
  go(rounds.length-1)
  save()
- if(!hosted)await Promise.all(r.pictures.map(p=>requestPicture(p,r)))
+ if(!offline)await Promise.all(r.pictures.map(p=>requestPicture(p,r)))
 })
 for(const r of rounds)for(const p of r.pictures)if(!p.url&&!p.error)p.error='Generation interrupted.'
 for(const [key,fn] of Object.entries({words:async r=>{
@@ -204,6 +211,7 @@ for(const [key,fn] of Object.entries({words:async r=>{
 }
 $('#settings').onclick=()=>{
  open('Settings')
+ if(hosted)cloudSettings()
  const f=el('form')
  body.append(f)
  if(!hosted&&['localhost','127.0.0.1'].includes(location.hostname)){
@@ -227,7 +235,7 @@ $('#settings').onclick=()=>{
    c.name=key
    l.append(c);f.append(l);fields[key]=c
  }
- if(!hosted){
+ if(!offline){
  field('dashboardModel','Dashboard model',dashboardModels)
  f.append(el('small','Mental dashboard uses one text request per generation.'))
  f.append(el('h2','Image settings'))
@@ -250,7 +258,7 @@ $('#settings').onclick=()=>{
  }
  f.append(el('h2','Round settings'))
  const labels=['Images per round','Seed words per image','Displayed words','Line art segments','Gesture steps','Number of tones']
- Object.keys(limits).forEach((k,i)=>{if(!hosted||i>=2)field(k,labels[i])})
+ Object.keys(limits).forEach((k,i)=>{if(!offline||i>=2)field(k,labels[i])})
  f.append(el('button','Save settings','primary'))
  f.onsubmit=e=>{
    e.preventDefault()
@@ -312,7 +320,7 @@ function updateTask(){
    decide:'Cycle or take the train to work?',
    recall:'Remember the three parts of my talk'
  }[$('#task').value]
- $('#taskHint').textContent=t.purpose+(hosted?' Your goal stays in this browser.':' Your goal goes to '+settings.dashboardModel+' when you generate.')
+ $('#taskHint').textContent=t.purpose+(offline?' Your goal stays in this browser.':' Your goal goes to '+settings.dashboardModel+' when you generate.')
 }
 $('#task').onchange=updateTask
 const noteFields=[...windows,'outcome']
@@ -427,7 +435,7 @@ $('#newBoard').onclick=async()=>{
  $('#task').disabled=$('#goal').disabled=true
  button.disabled=true
  button.textContent='Generating…'
- status.textContent=hosted?'Preparing dashboard…':'Imagining three windows with '+model+'…'
+ status.textContent=offline?'Preparing dashboard…':'Imagining three windows with '+model+'…'
  try{
    const card=await post('dashboard',{model,task,goal})
    if(card.error){status.textContent=card.error;return}
@@ -444,11 +452,61 @@ $('#newBoard').onclick=async()=>{
    button.innerHTML=icon('shuffle')+'Generate dashboard'
  }
 }
+function updateEdition(){
+ $('.edition').textContent=offline?'Browser edition · Sample images and built-in exercises. Connect a private Worker in Settings for AI generation.':'Connected to your Worker · AI generation uses provider credits. Reload to disconnect.'
+ $('.boardActions').style.display=offline?'none':''
+ $('#boardImageSettings').style.display=offline?'none':''
+ updateTask()
+}
+function cloudSettings(){
+ const panel=el('form')
+ panel.append(el('h2','Private Worker'))
+ body.append(panel)
+ if(!offline){
+   panel.append(el('button','Disconnect'))
+   panel.onsubmit=e=>{
+     e.preventDefault()
+     disconnect()
+     offline=true
+     updateEdition()
+     dialog.close()
+   }
+   return
+ }
+ const endpoint=el('input')
+ endpoint.type='url'
+ endpoint.required=true
+ endpoint.placeholder='https://context-generator-api.…workers.dev'
+ endpoint.value=localStorage.getItem('context-generator.endpoint')||''
+ const code=el('input')
+ code.type='password'
+ code.autocomplete='off'
+ code.required=true
+ for(const [title,input] of [['Worker URL',endpoint],['App code',code]]){
+   const label=el('label',title)
+   input.style.width='63%'
+   label.append(input)
+   panel.append(label)
+ }
+ const hint=el('small','Use your private app code only. Never enter API keys. The code stays in memory until you reload.')
+ const submit=el('button','Connect','primary')
+ panel.append(hint,submit)
+ panel.onsubmit=async e=>{
+   e.preventDefault()
+   submit.disabled=true
+   try{
+     await connect(endpoint.value,code.value.trim())
+     code.value=''
+     offline=false
+     updateEdition()
+     dialog.close()
+     $('#settings').click()
+   }catch(err){hint.textContent=err.message;submit.disabled=false}
+ }
+}
 if(hosted){
- $('.tabs').after(el('small','Browser edition · Rounds reuse the three sample images. Run the local app for AI images and personalized dashboards.','wrap edition'))
- $('.boardActions').style.display='none'
- $('#boardImageSettings').hidden=true
- $('#boardImageSettings').style.display='none'
+ $('.tabs').after(el('small','','wrap edition'))
+ updateEdition()
 }
 window.addEventListener('hashchange',selectTab)
 showBoard(boards.length-1)

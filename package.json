@@ -2,6 +2,17 @@
   "name": "context-generator",
   "private": true,
   "type": "module",
-  "scripts": {"start":"node server.mjs","dev":"node --watch server.mjs","test":"node --test"},
-  "engines":{"node":">=22.13"}
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test",
+    "worker:deploy": "node worker/deploy.mjs",
+    "worker:check": "node worker/deploy.mjs --dry-run"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
 }
