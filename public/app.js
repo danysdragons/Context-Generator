@@ -477,7 +477,7 @@ function cloudSettings(){
  endpoint.type='url'
  endpoint.required=true
  endpoint.placeholder='https://context-generator-api.…workers.dev'
- endpoint.value=localStorage.getItem('context-generator.endpoint')||''
+ endpoint.value=localStorage.getItem('context-generator.endpoint')||'https://context-generator-api.context-generator.workers.dev'
  const code=el('input')
  code.type='password'
  code.autocomplete='off'
