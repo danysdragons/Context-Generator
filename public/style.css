@@ -140,3 +140,12 @@ form h2{margin:26px 0 6px}
 @media(max-width:850px){.taskForm{grid-template-columns:1fr}#windows{display:flex;flex-direction:column}}
 .taskForm label,.answer{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch}
 .edition{margin:12px auto 0}
+#access{max-width:420px;padding:32px}
+#access::backdrop{background:var(--paper)}
+#access h2{color:var(--accent)}
+#access p{margin:20px 0;font:17px/1.5 Arial,sans-serif}
+#access button{width:100%;min-height:48px}
+#access button[hidden]{display:none}
+#access small:empty{display:none}
+#access .switch{margin-top:12px}
+.mobileSignIn{display:block;text-align:center;margin:0 0 20px;padding:13px;color:var(--ink);border:1px solid var(--rule);border-radius:10px;background:white}

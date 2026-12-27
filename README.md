@@ -48,3 +48,13 @@ The Pages edition works without a Worker. To use paid generation from Pages, the
 The code grants use of both providers at the owner's expense. Keep it private. To revoke it, move the local code file to a secure location and redeploy with a newly generated code. The Worker limits generation requests to 24 per minute per Cloudflare location. Set provider-side spending controls as well. Anyone controlling scripts on the Pages origin can potentially access an active session. This is a personal gateway, not a multi-user authentication system.
 
 Run `node --test worker/api.test.mjs` without live credentials. The Pages smoke test intercepts the example Worker domain to test the connected mode without charges.
+
+## Phone and iPad access
+
+Use the [private app](https://context-generator-api.context-generator.workers.dev/) in a passkey-capable browser. On first use, open your private setup link and choose **Create passkey**. Confirm with your device lock. Bookmark the plain app URL for future visits. The public Pages app also links to this site in Settings.
+
+Each invitation allows one registration within 24 hours. Keep it private. The link fragment is removed on opening. If setup is interrupted, reopen the original link. Passkeys may sync through your password manager. Browser sessions last up to 30 days. Settings → Sign out ends the current session. Browser data such as answers, generated images, and history remains on that device and is separate from GitHub Pages.
+
+The owner can run `node worker/device.mjs invite Phone` or `node worker/device.mjs invite iPad` from the authorized host. Treat the output as a temporary password. Run `node worker/device.mjs revoke Phone` or `node worker/device.mjs revoke iPad` to revoke every passkey, unused invitation and active session registered under that label, including synced copies. Use the label used at enrollment. Rotating the Pages code alone does not revoke passkeys.
+
+The Worker serves the private site from public/ on its own HTTPS origin. It verifies WebAuthn responses with SimpleWebAuthn. A SQLite-backed Durable Object holds the public credentials, pending challenges and hashed invitation and session identifiers. Deploy changes to this site separately with Wrangler. `node passkey-smoke.mjs` runs against the deployed Worker using temporary virtual authenticators and revokes the Test label afterward.

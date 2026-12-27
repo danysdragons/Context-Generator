@@ -1,3 +1,4 @@
+import {mobile} from './mobile.js'
 import {vocabulary} from './static.js'
 
 // This is a scoped app credential. Provider keys never enter this module.
@@ -18,6 +19,8 @@ export async function connect(url,code){
  localStorage.setItem('context-generator.endpoint',endpoint)
 }
 function call(url,code,path,body){
+ if(mobile)return fetch('/'+path,{method:'POST',credentials:'same-origin',redirect:'error',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  return fetch(url+'/'+path,{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
    headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify(body)})
 }
@@ -34,6 +37,7 @@ export async function cloudPost(path,data){
  if(path==='draw')return draw(data)
  const {model,size,ratio,prompt}=data
  const response=await call(service,token,path,path==='image'?{model,size,ratio,prompt}:data)
+ if(mobile&&response.status===401)return {error:'Session expired. Reload to sign in again.'}
  if(response.headers.get('Content-Type')!=='image/jpeg')return response.json()
  const url='./cloud-images/'+crypto.randomUUID()+'.jpeg'
  const blob=await response.blob()

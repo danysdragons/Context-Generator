@@ -1,7 +1,9 @@
+import {privateSite,mobile,signIn,logout} from './mobile.js'
+if(mobile)await signIn()
 import {cloudPost,connect,disconnect,loadPicture} from './cloud.js'
 import {staticRound,staticBoard} from './static.js'
-const hosted=location.hostname.endsWith('.github.io')||!['/','/index.html'].includes(location.pathname)
-let offline=hosted
+const hosted=mobile||location.hostname.endsWith('.github.io')||!['/','/index.html'].includes(location.pathname)
+let offline=hosted&&!mobile
 const storeKey=name=>hosted?'context-generator.'+name:name
 import {tasks,starterBoard} from './tasks.js'
 import {imageRequest,windows} from './board-images.js'
@@ -453,12 +455,24 @@ $('#newBoard').onclick=async()=>{
  }
 }
 function updateEdition(){
- $('.edition').textContent=offline?'Browser edition · Sample images and built-in exercises. Connect a private Worker in Settings for AI generation.':'Connected to your Worker · AI generation uses provider credits. Reload to disconnect.'
+ $('.edition').textContent=mobile?'Signed in · Private generator · AI requests use provider credits.':offline?'Browser edition · Sample images and built-in exercises. Connect a private Worker in Settings for AI generation.':'Connected to your Worker · AI generation uses provider credits. Reload to disconnect.'
  $('.boardActions').style.display=offline?'none':''
  $('#boardImageSettings').style.display=offline?'none':''
  updateTask()
 }
 function cloudSettings(){
+ if(mobile){
+   const button=el('button','Sign out')
+   button.onclick=async()=>{
+     try{stop();stopMeter();await logout()}
+     catch{button.textContent='Sign out failed. Retry'}
+   }
+   body.append(button)
+   return
+ }
+ const link=el('a','Open private app with passkey','mobileSignIn')
+ link.href=privateSite+'/'
+ body.append(link)
  const panel=el('form')
  panel.append(el('h2','Private Worker'))
  body.append(panel)
@@ -477,7 +491,7 @@ function cloudSettings(){
  endpoint.type='url'
  endpoint.required=true
  endpoint.placeholder='https://context-generator-api.…workers.dev'
- endpoint.value=localStorage.getItem('context-generator.endpoint')||'https://context-generator-api.context-generator.workers.dev'
+ endpoint.value=localStorage.getItem('context-generator.endpoint')||privateSite
  const code=el('input')
  code.type='password'
  code.autocomplete='off'

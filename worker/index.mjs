@@ -1,3 +1,4 @@
+export {Passkeys} from './passkeys.mjs'
 import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 import { generateDashboard } from '../dashboard-core.mjs'
@@ -37,7 +38,19 @@ async function image({model,size,ratio,prompt},env,headers){
 export default {
  async fetch(request,env){
    const path=new URL(request.url).pathname
-   if(request.headers.get('Origin')!==env.APP_ORIGIN||!env.APP_ORIGIN||!paths.includes(path))return new Response(null,{status:403})
+   const origin=request.headers.get('Origin')
+   const mobile=!!env.PRIVATE_ORIGIN&&origin===env.PRIVATE_ORIGIN&&new URL(request.url).origin===origin
+   const blocked=()=>new Response(null,{status:403})
+   if(!mobile&&(!env.APP_ORIGIN||origin!==env.APP_ORIGIN))return blocked()
+   if(mobile&&path.startsWith('/auth/')){
+     if(request.method!=='POST'||request.headers.get('Content-Type')!=='application/json'||Number(request.headers.get('Content-Length')||Infinity)>32000)return blocked()
+     const admin=path==='/auth/invite'||path==='/auth/revoke'
+     if(admin&&!authorized(request,env.APP_TOKEN))return blocked()
+     if(!admin&&!['/auth/options','/auth/verify','/auth/check','/auth/logout'].includes(path))return blocked()
+     if(!admin&&!(await env.LIMITER.limit({key:'auth:'+request.headers.get('CF-Connecting-IP')})).success)return Response.json({error:'Please wait a minute before trying again.'},{status:429})
+     return env.PASSKEYS.getByName('owner').fetch(request)
+   }
+   if(!paths.includes(path))return blocked()
    const headers={
      'Access-Control-Allow-Origin':env.APP_ORIGIN,'Vary':'Origin','Cache-Control':'no-store',
      'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Authorization, Content-Type',
@@ -46,7 +59,10 @@ export default {
    const json=(data,status=200)=>Response.json(data,{headers,status})
    if(request.method==='OPTIONS')return new Response(null,{headers,status:204})
    if(request.method!=='POST'||request.headers.get('Content-Type')!=='application/json')return json({error:'Expected JSON POST.'},400)
-   if(!authorized(request,env.APP_TOKEN))return json({error:'Invalid access code.'},401)
+   if(mobile){
+     const check=await env.PASSKEYS.getByName('owner').fetch(origin+'/auth/check',{headers:{Cookie:request.headers.get('Cookie')||''}})
+     if(!check.ok)return check
+   }else if(!authorized(request,env.APP_TOKEN))return json({error:'Invalid access code.'},401)
    if(path==='/session')return json({google:!!env.GEMINI_API_KEY,openai:!!env.OPENAI_API_KEY})
    if(!request.headers.has('Content-Length')||Number(request.headers.get('Content-Length'))>32000)return json({error:'Invalid request size.'},413)
    const input=await request.json().catch(()=>null)

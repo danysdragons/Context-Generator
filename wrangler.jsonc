@@ -7,7 +7,10 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "vars": { "APP_ORIGIN": "https://danysdragons.github.io" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "PASSKEYS", "class_name": "Passkeys" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Passkeys"] }],
+  "vars": { "PRIVATE_ORIGIN": "https://context-generator-api.context-generator.workers.dev", "APP_ORIGIN": "https://danysdragons.github.io" },
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "417301", "simple": { "limit": 24, "period": 60 } }
   ]
