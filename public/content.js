@@ -49,8 +49,12 @@ export function attention(){
  const end=pick(['curve upwards to the '+opposite,'spiral out towards the '+side,'sweep down to the floor in front of you','trace a wide arc over your head','drift straight back into the space behind you'])
  return 'Rest your attention '+start+'. Let it glide to '+middle+', then '+end+'.'
 }
+// Pick the range first so the wider fast ranges don't crowd out slow tempos.
+const tempoRanges=[[20,49],[50,79],[80,119],[120,179],[180,240]]
 export function meter(){
- return {bpm:60+Math.floor(Math.random()*37)*2,beats:pick([3,4]),sound:pick(['wood','key','deep','bright'])}
+ const [low,high]=pick(tempoRanges)
+ const bpm=low+Math.floor(Math.random()*(high-low+1))
+ return {bpm,beats:pick([3,4]),sound:pick(['wood','key','deep','bright'])}
 }
 export function accent(beats,i){
  return i===0?1:beats===4&&i===2?.72:.46

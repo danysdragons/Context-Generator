@@ -12,7 +12,7 @@ The latest 100 rounds and preferences live in browser local storage. Generated i
 
 Run npm test for generator checks. With the server running on the default port, node smoke.mjs tests the UI using the sibling project's Playwright and a stub image response. LIVE=1 node smoke.mjs makes one paid Google image request.
 
-Each round also has a single open curve, a path for moving attention while keeping still, and a fixed 60–132 BPM metronome in 3/4 or 4/4. The sound is chosen per round from four variations on wood and mechanical clicks. Beat one is louder and higher, with a secondary accent on beat three in 4/4. Switching rounds stops playback. Older rounds gain the new content on first load.
+Each round also has a single open curve, a path for moving attention while keeping still, and a metronome in 3/4 or 4/4. Each new round picks one of five equally likely ranges (20–49, 50–79, 80–119, 120–179 or 180–240 BPM), then picks a whole-number tempo within that range. The tempo stays fixed for the round. The sound is chosen per round from four variations on wood and mechanical clicks. Beat one is louder and higher, with a secondary accent on beat three in 4/4. Switching rounds stops playback. Older rounds gain the new content on first load.
 
 Line art uses one open stroke of 3–6 curved segments. Start at the orange dot. Click to enlarge.
 

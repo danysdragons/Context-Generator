@@ -28,9 +28,19 @@ test('attention paths and abstract curves',()=>{
  assert.match(attention(),/attention .+ glide to .+, then .+/)
  for(let n=3;n<=6;n++)assert.ok(glyph(n).every(path=>path.includes(' C')&&!path.includes('NaN')))
 })
+test('each tempo range has equal probability and includes both endpoints',t=>{
+ const draws=[]
+ t.mock.method(Math,'random',()=>draws.shift()??0)
+ for(const [index,[low,high]] of [[20,49],[50,79],[80,119],[120,179],[180,240]].entries()){
+   for(const [position,expected] of [[0,low],[.999999,high]]){
+     draws.push((index+position)/5,position)
+     assert.equal(meter().bpm,expected)
+   }
+ }
+})
 test('round tempo and downbeat emphasis',()=>{
  const m=meter()
- assert.ok([3,4].includes(m.beats)&&m.bpm>=60&&m.bpm<=132)
+ assert.ok([3,4].includes(m.beats)&&m.bpm>=20&&m.bpm<=240)
  assert.deepEqual([0,1,2].map(i=>accent(3,i)),[1,.46,.46])
  assert.deepEqual([0,1,2,3].map(i=>accent(4,i)),[1,.46,.72,.46])
 })
