@@ -22,8 +22,9 @@ async function image({model,size,ratio,prompt},env,headers){
  const url=openai?'https://api.openai.com/v1/images/generations':'https://generativelanguage.googleapis.com/v1beta/interactions'
  const body=openai?{model,prompt,size,n:1,quality:'medium',output_format:'jpeg'}:
    {model,input:prompt,store:false,response_format:{type:'image',mime_type:'image/jpeg',image_size:size,aspect_ratio:ratio}}
+ // Do not forward credentials on redirects. This workerd version rejects redirect: 'error'.
  const response=await fetch(url,{
-   method:'POST',redirect:'error',signal:AbortSignal.timeout(300000),
+   method:'POST',redirect:'manual',signal:AbortSignal.timeout(300000),
    headers:{'Content-Type':'application/json',...(openai?{Authorization:'Bearer '+key}:{'x-goog-api-key':key,'Api-Revision':'2026-05-20'})},
    body:JSON.stringify(body)
  })

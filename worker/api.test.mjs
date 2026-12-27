@@ -39,3 +39,19 @@ test('routes fixed provider requests and returns only the image or dashboard',as
  await send('image',{model:'bogus'})
  assert.equal(calls.length,4)
 })
+test('provider routes reject redirects without forwarding credentials or reading the response body',async t=>{
+ const mock=t.mock.method(globalThis,'fetch',async(url,init)=>{
+   assert.equal(init.redirect,'manual')
+   return new Response('Redirect',{status:307,headers:{Location:'https://example.invalid'}})
+ })
+ for(const [path,body] of [
+   ['image',{model:'gemini-3.1-flash-lite-image',size:'1K',ratio:'4:3',prompt:'Boat'}],
+   ['image',{model:'gpt-image-2.6-flare',size:'1536x1024',ratio:'4:3',prompt:'Boat'}],
+   ['dashboard',{model:'gemini-4-hydrogen'}],
+   ['dashboard',{model:'gpt-6-luna'}]
+ ]){
+   const reply=await send(path,body)
+   assert.match((await reply.json()).error,/307/)
+ }
+ assert.equal(mock.mock.callCount(),4)
+})

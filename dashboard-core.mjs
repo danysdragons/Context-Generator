@@ -29,15 +29,15 @@ export async function generateDashboard(credential,model,task='focus',goal=''){
    {contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}}
  try{
    const response=await fetch(url,{
-     method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
+     method:'POST',redirect:'manual',signal:AbortSignal.timeout(120000),
      headers:{'Content-Type':'application/json',...(openai?{Authorization:'Bearer '+key}:{'x-goog-api-key':key})},
      body:JSON.stringify(body)
    })
-   const data=await response.json()
    if(!response.ok){
      const hint=({401:'Check the API key.',403:'Check model access.',402:'Check provider credits.',429:'Check quota or try again later.'})[response.status]||'Check the model in Settings or try again.'
      return {error:model+' returned '+response.status+'. '+hint}
    }
+   const data=await response.json()
    const raw=openai?data.output.flatMap(item=>item.content||[]).filter(p=>p.type==='output_text').map(p=>p.text).join(''):
      data.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text).join('')
    const result=JSON.parse(raw)
