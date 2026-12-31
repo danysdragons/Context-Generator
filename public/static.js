@@ -3,8 +3,9 @@ import {starterBoard,tasks} from './tasks.js'
 // A small vocabulary drawn from the sibling random-words generator.
 export const vocabulary='puzzle beauty brave city lively strong desert weather garden heart village follow echo temple plant nature child morning language silver fresh color vivid camera make change warm quiet clean open candle community fragile legend play world move transform recipe forest mountain teacher school anchor chamber artist resolve market castle solve travel listen watch country ocean horizon night whisper sacred escape valley imagine basket flower protect patient ancient bright wild modern path harvest green corner answer invent group people breeze event gentle lost dream company mirror strange journey area cloud canyon home engine notice meadow flame'.split(' ')
 
-export function staticRound(settings,samples){
+export function staticRound(settings,samples,other){
  const pictures=[...samples]
+ if(other?.length)pictures[Math.floor(Math.random()*pictures.length)]=other[Math.floor(Math.random()*other.length)]
  for(let i=pictures.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    ;[pictures[i],pictures[j]]=[pictures[j],pictures[i]]

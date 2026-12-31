@@ -78,3 +78,30 @@ test('practical dashboards use the task, preserve a goal and omit local answers'
    }
  }
 })
+
+import {roundPictures,styles} from './public/round-images.js'
+test('mixed rounds use distinct styles and subjects and skip the previous batch',()=>{
+ let previous=[]
+ const seeds=Array.from({length:30},(_,i)=>'word'+i)
+ for(let i=0;i<100;i++){
+   const batch=roundPictures({...defaults,images:6,seeds:5,previous},seeds)
+   for(const key of ['topic','style']){
+     assert.equal(new Set(batch.map(p=>p[key])).size,6)
+     assert.ok(batch.every(p=>!previous.some(old=>old[key]===p[key])))
+   }
+   assert.deepEqual(batch.flatMap(p=>p.words),seeds)
+   assert.ok(batch.every(p=>p.words.every(w=>p.prompt.includes(w))&&!p.prompt.includes('undefined')))
+   previous=batch
+ }
+})
+test('fixed image choices apply to every prompt including small subject pools',()=>{
+ for(const style of styles.slice(1)){
+   const batch=roundPictures({...defaults,images:6,style,subjects:['portrait','action'],reality:'Dreamlike',mood:'Joyful',include:'A brass band',avoid:'Cars'},draw(18,true))
+   assert.equal(batch.filter(p=>p.topic==='portrait').length,3)
+   for(const p of batch){
+     assert.ok(['portrait','action'].includes(p.topic))
+     assert.equal(p.style,style)
+     for(const cue of [style,'Joyful','Dreamlike','A brass band','Exclude Cars'])assert.ok(p.prompt.includes(cue))
+   }
+ }
+})

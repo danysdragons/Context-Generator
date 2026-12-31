@@ -1,3 +1,5 @@
+import {samples,previousSamples} from './samples.js'
+import {imageDefaults,topics,moods,realities} from './round-images.js'
 import {privateSite,mobile,signIn,logout} from './mobile.js'
 if(mobile)await signIn()
 import {cloudPost,connect,disconnect,loadPicture} from './cloud.js'
@@ -13,21 +15,17 @@ import {gesture,odor,tones,glyph,pitches,attention,meter} from './content.js'
 import {icon} from './icons.js'
 const $=s=>document.querySelector(s)
 const el=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls})
-const prompts=[
-  "Mountain, field, needle. A colossal polished silver sewing needle threaded with a long flowing bright red ribbon stands upright in a field of yellow alpine wildflowers, distant snowcapped peaks and rich cyan sky. Surreal analog color photograph, crisp sunny light, poetic and playful, bold centered composition, no text.",
-  "Candle, thunder, signal. A single tiny red lighthouse shaped like a burning wax candle, melting wax sides, glowing flame, on an isolated jagged dark sea stack surrounded by crashing blue waves beneath towering peach thunderclouds at sunset. Surreal cinematic color film still, deep teal shadows, luminous warm light, no text.",
-  "Ocean, time, travel. A bright orange vintage train snakes across an arched stone viaduct through a lush green coastal valley above a turquoise ocean. A gigantic pale cream planet with elegant thin slanted rings fills the pastel blue sky. Dreamlike retrofuturist travel photography, detailed, sunny, bold graphic composition, no text."
-]
 const starter={
  id:1, settings:defaults, words:['patient','bridge','watch','read','ivory','fragile'],
- pictures:['mountain field needle','candle thunder signal','ocean time travel'].map((s,i)=>({
-   words:s.split(' '),url:'./sample/'+s.split(' ')[0]+'.jpeg',prompt:prompts[i]
- })),
+ pictures:samples,
  gesture:'Cup your hands as if holding water, lift them to your ear, then slowly open your fingers.',
  odor:'Sun-warmed pine needles after rain, with a faint trace of burnt sugar.',
  notes:tones(2)
 }
 let settings=JSON.parse(localStorage[storeKey('settings')]||'null')||{...defaults}
+// Old settings didn't distinguish the default film look from a manual choice.
+if(!settings.subjects&&settings.style==='Surreal film photography')settings.style=defaults.style
+settings={...defaults,...settings}
 settings.dashboardModel??=dashboardModels[0]
 if(settings.strokes>6)settings.strokes=defaults.strokes
 let rounds=JSON.parse(localStorage[storeKey('rounds')]||'null')||[starter]
@@ -67,7 +65,7 @@ for(const b of document.querySelectorAll('[data-icon]')){
 async function post(path,data){
  if(hosted&&!offline)return cloudPost(path,data)
  if(offline){
-   if(path==='draw')return staticRound(data,starter.pictures)
+   if(path==='draw')return staticRound(data,samples,previousSamples)
    if(path==='dashboard')return staticBoard(data)
    throw Error('Local server required')
  }
@@ -102,6 +100,7 @@ function render(){
  renderPictures()
 }
 function renderPictures(){
+ hidePrompt()
  const r=current(),box=$('#pictures')
  box.style.gridTemplateColumns='repeat('+(r.pictures.length===4?2:Math.min(3,r.pictures.length))+',minmax(0,1fr))'
  box.replaceChildren(...r.pictures.map((p,i)=>{
@@ -118,6 +117,33 @@ function renderPictures(){
    return pictureButton(p,'Image '+(i+1),p.words.join(', '),r.settings)
  }))
 }
+const tooltip=el('div')
+tooltip.id='imagePrompt'
+tooltip.role='tooltip'
+tooltip.hidden=true
+document.body.append(tooltip)
+let tooltipTarget
+function hidePrompt(){
+ tooltip.hidden=true
+ tooltipTarget?.removeAttribute('aria-describedby')
+ tooltipTarget=null
+}
+function showPrompt(target,prompt){
+ hidePrompt()
+ tooltipTarget=target
+ tooltip.textContent=prompt
+ tooltip.hidden=false
+ target.setAttribute('aria-describedby',tooltip.id)
+ const rect=target.getBoundingClientRect()
+ const left=rect.left+(rect.width-tooltip.offsetWidth)/2
+ tooltip.style.left=Math.max(10,Math.min(left,innerWidth-tooltip.offsetWidth-10))+'px'
+ const below=rect.bottom+8
+ const above=rect.top-tooltip.offsetHeight-8
+ tooltip.style.top=Math.max(8,Math.min(below+tooltip.offsetHeight>innerHeight&&above>0?above:below,innerHeight-tooltip.offsetHeight-8))+'px'
+}
+window.addEventListener('scroll',hidePrompt,true)
+window.addEventListener('resize',hidePrompt)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePrompt()})
 function pictureButton(p,title,alt,s){
    const b=el('button','','picture')
    const img=new Image()
@@ -125,10 +151,15 @@ function pictureButton(p,title,alt,s){
    img.alt=alt
    b.append(img)
    b.insertAdjacentHTML('beforeend','<span class="expand">'+icon('expand')+'</span>')
+   b.onpointerenter=e=>{if(e.pointerType==='mouse')showPrompt(b,p.prompt)}
+   b.onpointerleave=hidePrompt
+   b.onfocus=()=>{if(b.matches(':focus-visible'))showPrompt(b,p.prompt)}
+   b.onblur=hidePrompt
    b.onclick=()=>{
+     hidePrompt()
      open(title,true)
      body.append(img.cloneNode(),el('small',p.prompt))
-     body.append(el('small',[s.model,s.size,s.model.startsWith('gemini')?s.ratio:'','JPEG'].filter(Boolean).join(' · ')))
+     body.append(el('small',[p.style,topics[p.topic],s.model,s.size,s.model.startsWith('gemini')?s.ratio:'','JPEG'].filter(Boolean).join(' · ')))
      const link=el('a','Download image')
      link.href=img.src
      link.download=p.url.split('/').pop()
@@ -188,7 +219,8 @@ async function requestPicture(p,r){
 }
 $('#generate').onclick=()=>work(async()=>{
  const s={...settings}
- const r={...await post('draw',s),settings:s,id:rounds.at(-1).id+1,gesture:gesture(s.steps),odor:odor(),notes:tones(s.tones),symbol:glyph(s.strokes),attention:attention(),meter:meter()}
+ const previous=rounds.at(-1).pictures.map(({words,topic,style,idea})=>({words,topic,style,idea}))
+ const r={...await post('draw',{...s,previous}),settings:s,id:rounds.at(-1).id+1,gesture:gesture(s.steps),odor:odor(),notes:tones(s.tones),symbol:glyph(s.strokes),attention:attention(),meter:meter()}
  rounds.push(r)
  if(rounds.length>100)rounds.shift()
  go(rounds.length-1)
@@ -216,6 +248,7 @@ $('#settings').onclick=()=>{
  if(hosted)cloudSettings()
  const f=el('form')
  body.append(f)
+ dialog.scrollTop=0
  if(!hosted&&['localhost','127.0.0.1'].includes(location.hostname)){
    const panel=el('div')
    f.append(panel)
@@ -228,6 +261,7 @@ $('#settings').onclick=()=>{
    }).catch(()=>{})
  }
  const fields={}
+ let selectedTopics
  function field(key,title,options){
    const l=el('label',title)
    const c=el(options?'select':'input')
@@ -256,14 +290,59 @@ $('#settings').onclick=()=>{
  }
  fields.model.onchange=update
  update()
+ f.append(el('h2','Round image content'))
  field('style','Image style',styles)
+ field('reality','Realism',realities)
+ field('mood','Mood',moods)
+ const group=el('fieldset','','subjects')
+ group.append(el('legend','Subjects'),el('small','Choose one or more. Each round mixes your choices before repeating them.'))
+ const grid=el('div')
+ selectedTopics=[]
+ for(const [value,title] of Object.entries(topics)){
+   const item=el('label',title)
+   const box=Object.assign(el('input'),{type:'checkbox',name:'subjects',value,checked:settings.subjects.includes(value)})
+   selectedTopics.push(box)
+   item.prepend(box)
+   grid.append(item)
+ }
+ const toggle=el('button','Clear all')
+ toggle.type='button'
+ function updateChoices(){
+   toggle.textContent=selectedTopics.every(c=>c.checked)?'Clear all':'Select all'
+   selectedTopics[0].setCustomValidity(selectedTopics.some(c=>c.checked)?'':'Choose at least one subject.')
+ }
+ toggle.onclick=()=>{
+   const checked=!selectedTopics.every(c=>c.checked)
+   for(const box of selectedTopics)box.checked=checked
+   updateChoices()
+ }
+ grid.onchange=updateChoices
+ updateChoices()
+ group.append(toggle,grid)
+ f.append(group)
+ for(const [key,title,placeholder] of [['include','Subject or theme','e.g. Life on a distant planet'],['avoid','Avoid','e.g. Vehicles, faces, neon colours']]){
+   const l=el('label',title,'direction')
+   const c=Object.assign(el('input'),{type:'text',name:key,maxLength:220,placeholder,value:settings[key]})
+   l.append(c)
+   fields[key]=c
+   f.append(l)
+ }
+ const reset=el('button','Reset image preferences')
+ reset.type='button'
+ reset.onclick=()=>{
+   for(const k of ['style','mood','reality','include','avoid'])fields[k].value=imageDefaults[k]
+   for(const box of selectedTopics)box.checked=true
+   updateChoices()
+ }
+ f.append(el('small','Optional directions apply to every image in new rounds and are sent to the image provider. Leave the theme blank for a different idea in each image.'),reset)
  }
  f.append(el('h2','Round settings'))
  const labels=['Images per round','Seed words per image','Displayed words','Line art segments','Gesture steps','Number of tones']
  Object.keys(limits).forEach((k,i)=>{if(!offline||i>=2)field(k,labels[i])})
- f.append(el('button','Save settings','primary'))
+ f.append(el('button','Save settings','primary saveSettings'))
  f.onsubmit=e=>{
    e.preventDefault()
+   if(selectedTopics)settings.subjects=selectedTopics.filter(c=>c.checked).map(c=>c.value)
    for(const [k,c] of Object.entries(fields))settings[k]=c.type==='number'?Number(c.value):c.value
    localStorage[storeKey('settings')]=JSON.stringify(settings)
    updateTask()
@@ -351,6 +430,7 @@ function selectTab(){
 let selectedBoard
 const jobs=new WeakMap()
 function renderBoardImages(){
+ hidePrompt()
  const card=selectedBoard
  const state=jobs.get(card)||{}
  const pending=k=>state[k]==='pending'

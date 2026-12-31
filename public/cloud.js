@@ -1,3 +1,4 @@
+import {roundPictures} from './round-images.js'
 import {mobile} from './mobile.js'
 import {vocabulary} from './static.js'
 
@@ -25,12 +26,11 @@ function call(url,code,path,body){
    headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify(body)})
 }
 function draw(s){
- const pool=vocabulary.filter(w=>!s.exclude?.includes(w))
+ const excluded=s.exclude||s.previous?.flatMap(p=>p.words)||[]
+ const pool=vocabulary.filter(w=>!excluded.includes(w))
  const take=n=>Array.from({length:n},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
- const pictures=Array.from({length:s.images},()=>{
-   const words=take(s.seeds)
-   return {words,prompt:s.style+'. Combine '+words.join(', ')+' into one unexpected scene. A clear focal point, expressive light and bold contrasts. Full bleed, no letters or text.'}
- })
+ if(s.exclude)return {words:take(s.words)}
+ const pictures=roundPictures(s,take(s.images*s.seeds))
  return {pictures,words:take(s.words)}
 }
 export async function cloudPost(path,data){

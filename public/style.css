@@ -149,3 +149,16 @@ form h2{margin:26px 0 6px}
 #access small:empty{display:none}
 #access .switch{margin-top:12px}
 .mobileSignIn{display:block;text-align:center;margin:0 0 20px;padding:13px;color:var(--ink);border:1px solid var(--rule);border-radius:10px;background:white}
+.subjects{margin:14px 0;padding:12px;border:1px solid var(--rule);border-radius:10px;min-width:0}
+.subjects legend,.direction{font-size:14px;font-weight:600}
+.subjects small{margin:0 0 8px}
+.subjects div{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.subjects label{justify-content:flex-start;cursor:pointer;font-size:14px}
+.subjects input{accent-color:var(--accent);width:18px;height:18px;margin:0;flex:none}
+.direction{display:grid;grid-template-columns:1fr}
+.direction input{width:100%;max-width:100%;min-width:0;font-size:16px;font-weight:400}
+@media(max-width:450px){.subjects label{font-size:13px;gap:4px}.subjects{padding:9px}dialog{padding:18px}}
+.subjects button{padding:5px 0 8px;color:#a43317;font-size:14px}
+.subjects label{min-height:42px}
+form .saveSettings{position:sticky;bottom:0;box-shadow:0 4px 0 var(--paper)}
+#imagePrompt{position:fixed;z-index:10;pointer-events:none;background:#24251ff7;color:#fffefa;width:min(460px,calc(100vw - 20px));padding:15px 18px;font:14px/1.45 Arial,sans-serif;border-radius:12px;box-shadow:0 6px 24px #0002;overflow-wrap:anywhere;max-height:calc(100dvh - 16px);overflow:auto}

@@ -6,7 +6,15 @@ Requires Node 22.13+ (tested on 26), Python 3, the installed multi-model-imagege
 
 The starter round is included. Generate round submits one paid request per image. Google uses ~/.gemini_images_key or GEMINI_API_KEY. OpenAI uses ~/.openai_key or OPENAI_API_KEY. Keys stay on the server. Flash Lite is limited to 1K JPEG. Choose another model for other sizes. Click an image at its original aspect ratio for the model, prompt, settings and download. Retry repeats a failed request with the original model.
 
-Seed words come from the core and familiar noun pool. The displayed list also includes verbs and adjectives and excludes the image seeds. Local refresh buttons use the settings of that round. Play sounds individual random sine tones separated by silence.
+## Round image preferences
+
+Open Settings → Round image content in the local or connected app. Mix styles draws from 18 techniques in six families. Each image gets a different family and subject category by default. The previous round’s specific styles, subjects and seed words are avoided when the available pool permits. The former default of surreal film photography migrates to Mix styles. Select that style again to keep it fixed.
+
+Choose a specific style, mood or realism level, or leave them mixed. Select one or more subjects. A theme replaces the built-in scene idea for every image in the next rounds. Avoid adds exclusions to the prompt. These are creative directions for the image model, not guaranteed filters. Reset image preferences restores variety without changing size or provider. Save settings to apply changes to new rounds. Saved pictures and retries keep their original prompts.
+
+Hover or focus an image to see its prompt. Tap or click to enlarge it, read its prompt and download it. The three new starter samples were generated via Google’s gemini-3.1-flash-lite-image model as 1K, 4:3 JPEGs. Exact prompts are in public/samples.js.
+
+Local seed words come from the core and familiar noun pool. Hosted rounds use the bundled random-words vocabulary. The displayed list also includes verbs and adjectives and excludes the image seeds. Local refresh buttons use the settings of that round. Play sounds individual random sine tones separated by silence.
 
 The latest 100 rounds and preferences live in browser local storage. Generated images remain under output/multi-model-imagegen until removed manually. Deleting files breaks their history links.
 

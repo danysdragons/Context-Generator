@@ -1,3 +1,4 @@
+import {roundPictures} from './public/round-images.js'
 import {lanAccess} from './lan.mjs'
 import {dashboard} from './dashboard.mjs'
 import {createServer} from 'node:http'
@@ -57,13 +58,9 @@ async function handle(req,res){
      if(req.url==='/dashboard')return json(await dashboard(s.model,s.task,s.goal))
      if(req.url==='/image')return json(await image(s))
      if(req.url!=='/draw'||!['words','seeds','images'].every(k=>validCount(k,s[k]))||!styles.includes(s.style))return json({},400)
-     const seeds=draw(s.images*s.seeds,true)
-     const scenes=['a surprising change of scale','an unexpected transformation','a mysterious journey','an impossible reflection','an unlikely habitat','a hidden doorway']
-     const pictures=Array.from({length:s.images},(_,i)=>{
-       const words=seeds.slice(i*s.seeds,(i+1)*s.seeds)
-       return {words,prompt:`${s.style}. Combine these seeds into one unforgettable scene: ${words.join(', ')}. Use ${scenes[i]}, a clear focal point, expressive light and rich contrasting colors. Full bleed, no borders, letters or text.`}
-     })
-     return json({pictures,words:draw(s.words,false,seeds.concat(Array.isArray(s.exclude)?s.exclude:[]))})
+     if(Array.isArray(s.exclude))return json({words:draw(s.words,false,s.exclude)})
+     const seeds=draw(s.images*s.seeds,true,s.previous?.flatMap(p=>p.words).slice(0,30))
+     return json({pictures:roundPictures(s,seeds),words:draw(s.words,false,seeds)})
    }
    let file=req.url==='/'?'/index.html':req.url
    if(!/^\/(sample\/|generated\/)?[\w-]+\.(html|css|js|jpeg|jpg|png|wav|svg)$/.test(file))return json({},404)
